@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""sleepmon — утилита логирования сна/пробуждений Linux.
+
+Вызывается systemd-хуком (system-sleep) с аргументом pre/post,
+но имеет и ручные команды: show, stats, status, simulate.
+"""
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import sleepmoncore as core  # noqa: E402
+
+
+USAGE = """sleepmon — логирование сна/пробуждений
+Использование:
+  sleepmon pre|post        вызывается systemd-хуком system-sleep (требуется root)
+  sleepmon simulate        смоделировать цикл сон->пробуждение (без реального сна)
+  sleepmon show [N]        последние N событий (по умолчанию 20)
+  sleepmon stats           статистика источников пробуждений
+  sleepmon status          текущее питание/ЗУ/RTC-будильник
+Лог: значение env SLEEPMON_LOG или /var/log/sleepmon.jsonl
+"""
+
+
+def simulate():
+    """Полный цикл pre->post с искусственным «пробуждением» RTC-таймера."""
+    core.do_pre()
+    print("sleepmon: имитация сна (1 c) и срабатывания таймера...")
+    time.sleep(1)
+    core.do_post()
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else ""
+    if cmd == "pre":
+        core.do_pre()
+    elif cmd == "post":
+        core.do_post()
+    elif cmd == "simulate":
+        simulate()
+    elif cmd == "status":
+        core.cmd_status()
+    elif cmd == "show":
+        n = int(argv[2]) if len(argv) > 2 else 20
+        core.cmd_show(n)
+    elif cmd == "stats":
+        core.cmd_stats()
+    else:
+        print(USAGE)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

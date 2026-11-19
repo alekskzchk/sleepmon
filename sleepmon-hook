@@ -1,0 +1,9 @@
+#!/bin/sh
+# systemd system-sleep hook: systemd вызывает скрипты из этого каталога
+# с аргументами pre (перед сном) и post (после пробуждения).
+case "$1" in
+    pre|post)
+        exec /usr/local/bin/sleepmon "$1"
+        ;;
+esac
+exit 0

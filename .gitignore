@@ -1,0 +1,8 @@
+# артефакты тестов и сборки
+.selftest_sys/
+.selftest_log.jsonl
+__pycache__/
+*.pyc
+
+# локальные логи
+*.jsonl
