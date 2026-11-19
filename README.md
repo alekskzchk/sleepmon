@@ -45,15 +45,6 @@ sleepmon status       текущее питание/ЗУ/RTC-будильник
 sudo make uninstall   # или: sudo ./uninstall.sh (спросит, удалить ли лог)
 ```
 
-## Публикация на GitHub
-
-```sh
-# 1. Создайте пустой репозиторий sleepmon на github.com (без README).
-# 2. Затем:
-git remote add origin git@github.com:<ваш-логин>/sleepmon.git
-git push -u origin main
-```
-
 ## Лицензия
 
 MIT — см. [LICENSE](LICENSE).
