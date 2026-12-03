@@ -9,6 +9,7 @@ fi
 
 PREFIX="${PREFIX:-/usr/local}"
 LOG="${LOG:-/var/log/sleepmon.jsonl}"
+STATE_DIR="${STATE_DIR:-/var/lib/sleepmon}"
 
 rm -f "$PREFIX/bin/sleepmon" "$PREFIX/bin/sleepmonlib.py" "$PREFIX/bin/sleepmoncore.py"
 rm -f /usr/lib/systemd/system-sleep/sleepmon /etc/systemd/system-sleep/sleepmon
@@ -21,5 +22,8 @@ if [ -f "$LOG" ]; then
         *)   echo "Лог оставлен: $LOG" ;;
     esac
 fi
+
+rm -f "$STATE_DIR/state.json"
+rmdir "$STATE_DIR" 2>/dev/null || true
 
 echo "sleepmon удалён."

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""sleepmon — утилита логирования сна/пробуждений Linux.
+"""sleepmon — логирование сна/пробуждений Linux.
 
 Вызывается systemd-хуком (system-sleep) с аргументом pre/post,
-но имеет и ручные команды: show, stats, status, simulate.
+но имеет и ручные команды: сводка, show, status, clear, simulate.
 """
 import os
 import sys
@@ -11,46 +11,91 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import sleepmoncore as core  # noqa: E402
+import sleepmonlib as lib  # noqa: E402
 
 
-USAGE = """sleepmon — логирование сна/пробуждений
+USAGE = """sleepmon — логирование сна/пробуждений Linux
+
 Использование:
-  sleepmon pre|post        вызывается systemd-хуком system-sleep (требуется root)
-  sleepmon simulate        смоделировать цикл сон->пробуждение (без реального сна)
-  sleepmon show [N]        последние N событий (по умолчанию 20)
-  sleepmon stats           статистика источников пробуждений
-  sleepmon status          текущее питание/ЗУ/RTC-будильник
-Лог: значение env SLEEPMON_LOG или /var/log/sleepmon.jsonl
+  sleepmon [ПЕРИОД]         сводка за период (по умолчанию — 7 дней)
+  sleepmon summary [ПЕРИОД] то же явно
+  sleepmon show [N]         последние N событий (по умолчанию 20)
+  sleepmon stats [ПЕРИОД]   статистика (старое имя summary)
+  sleepmon status           текущее питание, батарея, RTC-будильник
+  sleepmon clear [-y] [--archive]
+                            очистить лог (--archive — сохранить копию)
+  sleepmon pre|post         вызывается systemd-хуком (требуется root)
+  sleepmon simulate         смоделировать цикл сон->пробуждение
+  sleepmon --version        версия
+
+ПЕРИОД: 7d, 12h, 90m, 2w, 3 (= 3 дня), all (весь лог с последней очистки).
+Сводка никогда не заходит раньше последней очистки лога.
+
+Лог: env SLEEPMON_LOG или /var/log/sleepmon.jsonl
 """
 
 
 def simulate():
-    """Полный цикл pre->post с искусственным «пробуждением» RTC-таймера."""
-    core.do_pre()
-    print("sleepmon: имитация сна (1 c) и срабатывания таймера...")
+    """Полный цикл pre->post с искусственным пробуждением."""
+    code = core.do_pre()
+    if code:
+        return code
+    print("sleepmon: имитация сна (1 c)...")
     time.sleep(1)
-    core.do_post()
+    return core.do_post()
 
 
 def main(argv):
-    cmd = argv[1] if len(argv) > 1 else ""
+    args = argv[1:]
+    if not args:
+        return core.cmd_summary(None)
+
+    cmd = args[0]
+    if cmd in ("-h", "--help", "help"):
+        print(USAGE)
+        return 0
+    if cmd in ("-V", "--version", "version"):
+        print("sleepmon", lib.VERSION)
+        return 0
     if cmd == "pre":
-        core.do_pre()
-    elif cmd == "post":
-        core.do_post()
-    elif cmd == "simulate":
-        simulate()
-    elif cmd == "status":
+        return core.do_pre()
+    if cmd == "post":
+        return core.do_post()
+    if cmd == "simulate":
+        return simulate()
+    if cmd == "status":
         core.cmd_status()
-    elif cmd == "show":
-        n = int(argv[2]) if len(argv) > 2 else 20
-        core.cmd_show(n)
-    elif cmd == "stats":
-        core.cmd_stats()
-    else:
+        return 0
+    if cmd == "show":
+        limit = 20
+        if len(args) > 1:
+            try:
+                limit = int(args[1])
+            except ValueError:
+                print(f"Не понимаю число событий «{args[1]}»", file=sys.stderr)
+                return 2
+        return core.cmd_show(limit)
+    if cmd == "summary":
+        return core.cmd_summary(args[1] if len(args) > 1 else None)
+    if cmd == "stats":
+        return core.cmd_stats(args[1] if len(args) > 1 else None)
+    if cmd == "clear":
+        flags = args[1:]
+        unknown = [a for a in flags if a not in ("-y", "--yes", "--archive")]
+        if unknown:
+            print(f"Не понимаю параметры clear: {' '.join(unknown)}", file=sys.stderr)
+            print("Использование: sleepmon clear [-y] [--archive]", file=sys.stderr)
+            return 2
+        assume_yes = any(a in ("-y", "--yes") for a in flags)
+        return core.cmd_clear(assume_yes=assume_yes, archive="--archive" in flags)
+
+    try:
+        core.parse_period(cmd)
+    except ValueError:
+        print(f"Неизвестная команда или период: {cmd}", file=sys.stderr)
         print(USAGE)
         return 2
-    return 0
+    return core.cmd_summary(cmd)
 
 
 if __name__ == "__main__":

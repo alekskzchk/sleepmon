@@ -21,15 +21,19 @@ HOOK_DIR="${HOOK_DIR:-/usr/lib/systemd/system-sleep}"
 [ -d "$(dirname "$HOOK_DIR")" ] || HOOK_DIR=/etc/systemd/system-sleep
 mkdir -p "$HOOK_DIR"
 
-install -m 0755 "$DIR/sleepmon" "${PREFIX:-/usr/local}/bin/sleepmon"
-install -m 0644 "$DIR/sleepmonlib.py" "$DIR/sleepmoncore.py" "${PREFIX:-/usr/local}/bin/"
+PREFIX="${PREFIX:-/usr/local}"
+install -d -m 0755 "$PREFIX/bin"
+install -d -m 0755 "${STATE_DIR:-/var/lib/sleepmon}"
+install -m 0755 "$DIR/sleepmon" "$PREFIX/bin/sleepmon"
+install -m 0644 "$DIR/sleepmonlib.py" "$DIR/sleepmoncore.py" "$PREFIX/bin/"
 install -m 0755 "$DIR/sleepmon-hook" "$HOOK_DIR/sleepmon"
 
 touch "${LOG:-/var/log/sleepmon.jsonl}"
 chmod 0644 "${LOG:-/var/log/sleepmon.jsonl}"
 
 echo "Установлено:"
-echo "  ${PREFIX:-/usr/local}/bin/sleepmon (+ sleepmonlib.py, sleepmoncore.py)"
+echo "  $PREFIX/bin/sleepmon (+ sleepmonlib.py, sleepmoncore.py)"
 echo "  $HOOK_DIR/sleepmon"
 echo "  лог: ${LOG:-/var/log/sleepmon.jsonl}"
-echo "Проверка: sleepmon simulate && sleepmon show"
+echo "  отметка очистки: ${STATE_DIR:-/var/lib/sleepmon}/state.json"
+echo "Проверка: sleepmon simulate && sleepmon"
